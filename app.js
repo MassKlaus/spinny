@@ -253,13 +253,50 @@ function parseCaptionLines(raw) {
     .filter(Boolean);
 }
 
-// ===== Compact URL Serialization =====
-function encodeStateToParams(state, extra = {}) {
-  const params = new URLSearchParams();
+function normalizeMediaFilename(raw) {
+  const clean = (raw || '').trim().replace(/^\/+/, '');
+  if (!clean) return '';
+  // Default extensionless slugs (e.g. /clear_your_mind) to .mp4 for clean chat-safe links
+  if (!/\.[a-z0-9]{2,5}$/i.test(clean)) {
+    return `${clean}.mp4`;
+  }
+  return clean;
+}
 
-  if (state.mediaEnabled && state.mediaStandalone && state.mediaLayout === 'fit' && state.mediaFile && !state.mediaUrl.trim()) {
-    // Clean standalone ?e=filename share link
-    params.set('e', state.mediaFile);
+function getPathMediaFile() {
+  const rawPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  if (!rawPath || rawPath.toLowerCase() === 'index.html') return '';
+  let slug = rawPath;
+  if (slug.toLowerCase().startsWith('e/')) {
+    slug = slug.slice(2);
+  }
+  try {
+    slug = decodeURIComponent(slug);
+  } catch {
+    // Keep raw slug if malformed percent-encoding
+  }
+  return normalizeMediaFilename(slug);
+}
+
+// ===== Compact URL Serialization =====
+function isStandaloneMedia(state) {
+  return Boolean(
+    state.mediaEnabled &&
+    state.mediaStandalone &&
+    state.mediaLayout === 'fit' &&
+    state.mediaFile &&
+    !state.mediaUrl.trim()
+  );
+}
+
+function buildSharePathAndQuery(state, extra = {}) {
+  const params = new URLSearchParams();
+  let pathname = '/';
+
+  if (isStandaloneMedia(state)) {
+    // Clean path URL (e.g. /clear_your_mind) so Reddit/chat apps never crop query params
+    const slug = state.mediaFile.replace(/\.mp4$/i, '');
+    pathname = `/${encodeURIComponent(slug).replace(/%2F/g, '/')}`;
     if (state.mediaRate !== 1.0) params.set('mr', state.mediaRate.toFixed(2));
     if (state.mediaScale !== 1.0) params.set('ms', state.mediaScale.toFixed(2));
   } else {
@@ -314,7 +351,9 @@ function encodeStateToParams(state, extra = {}) {
   for (const [k, v] of Object.entries(extra)) {
     params.set(k, String(v));
   }
-  return params.toString();
+
+  const query = params.toString();
+  return query ? `${pathname}?${query}` : pathname;
 }
 
 function clamp(v, min, max) {
@@ -416,12 +455,14 @@ function loadInitialState() {
   if (params.get('cr') === '1') state.capShuffle = true;
   if (params.get('cbm') === '1') state.capBlend = true;
 
-  // Standalone R2 file mode: ?e=filename (shows the R2 file instead of the spiral, properly sized)
-  const eParam = (params.get('e') || '').trim();
-  if (eParam) {
+  // Standalone R2 file mode: /filename, /e/filename, or ?e=filename
+  const pathFile = getPathMediaFile();
+  const eParam = normalizeMediaFilename(params.get('e') || '');
+  const standaloneFile = pathFile || eParam;
+  if (standaloneFile) {
     state.mediaEnabled = true;
     state.mediaStandalone = true;
-    state.mediaFile = eParam;
+    state.mediaFile = standaloneFile;
     state.mediaLayout = 'fit';
     state.mediaBlend = 'normal';
     state.mediaOpacity = 1.0;
@@ -936,8 +977,7 @@ let urlDebounce = null;
 function syncUrlSilently() {
   clearTimeout(urlDebounce);
   urlDebounce = setTimeout(() => {
-    const query = encodeStateToParams(targetState);
-    const nextUrl = `${window.location.pathname}?${query}`;
+    const nextUrl = buildSharePathAndQuery(targetState);
     window.history.replaceState(null, '', nextUrl);
   }, 180);
 }
@@ -1069,8 +1109,8 @@ function updateIllusion(now) {
 
 // ===== Share Links =====
 async function copyUrlToClipboard(extra = {}, toastMsg = 'Link copied') {
-  const query = encodeStateToParams(targetState, extra);
-  const url = `${window.location.origin}${window.location.pathname}?${query}`;
+  const pathAndQuery = buildSharePathAndQuery(targetState, extra);
+  const url = `${window.location.origin}${pathAndQuery}`;
   try {
     await navigator.clipboard.writeText(url);
     showToast(toastMsg);

@@ -2,6 +2,7 @@
   "name": "spinny",
   "compatibility_date": "2026-11-26",
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "not_found_handling": "single-page-application"
   }
 }
