@@ -19,6 +19,19 @@
   <!-- Full-viewport GPU Canvas -->
   <canvas id="spiral-canvas" aria-label="Interactive hypnotic spiral"></canvas>
 
+  <!-- Media Overlay Layer (R2 Video / GIF) -->
+  <div id="media-layer" class="media-layer layout-fullscreen blend-screen" aria-hidden="true">
+    <div class="media-frame" id="media-frame">
+      <video id="media-video" class="media-el" autoplay loop muted playsinline preload="metadata" hidden></video>
+      <img id="media-image" class="media-el" alt="" hidden />
+    </div>
+  </div>
+
+  <!-- Hypnotic Captions Overlay -->
+  <div id="caption-layer" class="caption-layer" aria-hidden="true">
+    <div id="caption-text" class="caption-text"></div>
+  </div>
+
   <!-- Center Fixation & Optical Aftereffect Ring (hidden unless dot enabled or 20s Trick active) -->
   <div id="fixation-layer" class="fixation-layer" aria-hidden="true">
     <svg class="countdown-ring" viewBox="0 0 120 120">
@@ -79,6 +92,23 @@
         <path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"></path>
         <path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"></path>
         <path d="m18 14 4 4-4 4"></path>
+      </svg>
+    </button>
+
+    <button type="button" id="btn-media" class="dock-btn" title="Toggle Media Overlay (V)" aria-label="Toggle media overlay" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+        <polygon points="10 9 16 12 10 15 10 9" fill="currentColor" stroke="none"></polygon>
+      </svg>
+    </button>
+
+    <button type="button" id="btn-captions" class="dock-btn" title="Toggle Captions (T)" aria-label="Toggle hypnotic captions" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+        <path d="M7 10h4"></path>
+        <path d="M13 10h4"></path>
+        <path d="M7 14h6"></path>
+        <path d="M15 14h2"></path>
       </svg>
     </button>
 
@@ -290,6 +320,156 @@
         </div>
       </section>
 
+      <!-- Media Overlay (R2 Video / GIF) -->
+      <section class="control-section">
+        <h3 class="section-title">Media overlay</h3>
+
+        <label class="switch-row">
+          <span>
+            <span class="switch-title">Show overlay</span>
+            <span class="switch-desc">Blend a looping video or GIF over the spiral</span>
+          </span>
+          <input type="checkbox" id="ctrl-media-enabled" />
+        </label>
+
+        <div class="field">
+          <label class="field-label" for="ctrl-media-select">Clip</label>
+          <select id="ctrl-media-select" class="select-input"></select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="ctrl-media-url">Custom URL (optional)</label>
+          <input type="url" id="ctrl-media-url" class="text-input" placeholder="https://.../clip.mp4 or .gif" spellcheck="false" />
+        </div>
+
+        <div class="field-inline-toggle">
+          <span class="field-label">Layout</span>
+          <div class="segmented-inline segmented-inline-3" id="media-layout-selector">
+            <button type="button" class="seg-btn" data-media-layout="fit">Fit</button>
+            <button type="button" class="seg-btn" data-media-layout="fullscreen">Fill</button>
+            <button type="button" class="seg-btn" data-media-layout="centered">Blend</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Blend mode</label>
+          <div class="segmented-grid" id="media-blend-selector" role="radiogroup" aria-label="Media blend mode">
+            <button type="button" class="seg-btn" data-media-blend="normal">Normal</button>
+            <button type="button" class="seg-btn" data-media-blend="screen">Screen</button>
+            <button type="button" class="seg-btn" data-media-blend="overlay">Overlay</button>
+            <button type="button" class="seg-btn" data-media-blend="multiply">Multiply</button>
+            <button type="button" class="seg-btn" data-media-blend="difference">Difference</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label class="field-label" for="ctrl-media-opacity">Opacity</label>
+            <span class="field-value" id="val-media-opacity">45%</span>
+          </div>
+          <input type="range" id="ctrl-media-opacity" min="0.1" max="1" step="0.05" value="0.45" />
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label class="field-label" for="ctrl-media-scale">Size</label>
+            <span class="field-value" id="val-media-scale">100%</span>
+          </div>
+          <input type="range" id="ctrl-media-scale" min="0.45" max="1.25" step="0.05" value="1" />
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label class="field-label" for="ctrl-media-rate">Playback speed</label>
+            <span class="field-value" id="val-media-rate">1.00×</span>
+          </div>
+          <input type="range" id="ctrl-media-rate" min="0.4" max="2" step="0.05" value="1" />
+        </div>
+      </section>
+
+      <!-- Captions -->
+      <section class="control-section">
+        <h3 class="section-title">Captions</h3>
+
+        <label class="switch-row">
+          <span>
+            <span class="switch-title">Show captions</span>
+            <span class="switch-desc">Cycle phrases over the spiral</span>
+          </span>
+          <input type="checkbox" id="ctrl-cap-enabled" />
+        </label>
+
+        <div class="field">
+          <label class="field-label" for="ctrl-cap-lines">Phrases (one per line)</label>
+          <textarea id="ctrl-cap-lines" class="caption-textarea" rows="4" spellcheck="false" placeholder="Breathe in&#10;Let go&#10;Keep watching"></textarea>
+          <div class="pack-row" id="caption-packs">
+            <button type="button" class="pack-btn" data-pack="trance">Trance</button>
+            <button type="button" class="pack-btn" data-pack="calm">Calm</button>
+            <button type="button" class="pack-btn" data-pack="playful">Playful</button>
+            <button type="button" class="pack-btn" data-pack="minimal">Minimal</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Animation</label>
+          <div class="segmented-grid segmented-grid-4" id="cap-style-selector" role="radiogroup" aria-label="Caption animation">
+            <button type="button" class="seg-btn" data-cap-style="0">Fade</button>
+            <button type="button" class="seg-btn" data-cap-style="1">Pulse</button>
+            <button type="button" class="seg-btn" data-cap-style="2">Subliminal</button>
+            <button type="button" class="seg-btn" data-cap-style="3">Drift</button>
+          </div>
+        </div>
+
+        <div class="field-inline-toggle">
+          <span class="field-label">Font</span>
+          <div class="segmented-inline segmented-inline-3" id="cap-font-selector">
+            <button type="button" class="seg-btn" data-cap-font="0">Serif</button>
+            <button type="button" class="seg-btn" data-cap-font="1">Sans</button>
+            <button type="button" class="seg-btn" data-cap-font="2">Mono</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label class="field-label" for="ctrl-cap-pace">Pace</label>
+            <span class="field-value" id="val-cap-pace">2.6s</span>
+          </div>
+          <input type="range" id="ctrl-cap-pace" min="0.8" max="6" step="0.1" value="2.6" />
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label class="field-label" for="ctrl-cap-size">Size</label>
+            <span class="field-value" id="val-cap-size">1.0×</span>
+          </div>
+          <input type="range" id="ctrl-cap-size" min="0.6" max="2.2" step="0.05" value="1" />
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label class="field-label" for="ctrl-cap-opacity">Opacity</label>
+            <span class="field-value" id="val-cap-opacity">88%</span>
+          </div>
+          <input type="range" id="ctrl-cap-opacity" min="0.15" max="1" step="0.05" value="0.88" />
+        </div>
+
+        <label class="switch-row">
+          <span>
+            <span class="switch-title">Shuffle order</span>
+            <span class="switch-desc">Pick phrases at random</span>
+          </span>
+          <input type="checkbox" id="ctrl-cap-shuffle" />
+        </label>
+
+        <label class="switch-row">
+          <span>
+            <span class="switch-title">Invert blend</span>
+            <span class="switch-desc">Contrast text against every passing arm</span>
+          </span>
+          <input type="checkbox" id="ctrl-cap-blend" />
+        </label>
+      </section>
+
       <!-- Interaction & Sharing -->
       <section class="control-section">
         <h3 class="section-title">Interaction &amp; sharing</h3>
@@ -318,7 +498,7 @@
       </section>
 
       <footer class="drawer-footer">
-        <span>Space to pause · I for 20s trick · R to randomize · F for fullscreen · H to hide controls</span>
+        <span>Space to pause · V for overlay · T for captions · I for 20s trick · R to randomize · F for fullscreen · H to hide controls</span>
       </footer>
     </div>
   </aside>
